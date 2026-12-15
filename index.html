@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS Advanced</title><style>
+:root{color-scheme:dark;--cyan:#56ddff;--muted:#8ca9bc}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#12324b,#06101b 65%);color:#eaf8ff;font:16px Segoe UI,Arial;min-height:100vh}
+main{max-width:880px;margin:auto;padding:22px 16px 44px}.hero{text-align:center;padding:12px}
+.orb{width:108px;height:108px;margin:10px auto;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-size:38px;box-shadow:0 0 30px #2bcfff66,inset 0 0 28px #2bcfff33}
+h1{font-weight:400;letter-spacing:8px;color:var(--cyan);margin:8px}.tag{font-size:12px;letter-spacing:2px;color:var(--muted)}
+.panel{background:#0b1b2bdd;border:1px solid #1c4964;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 8px 30px #0004}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:0}input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #28536d;background:#071522;color:#eaf8ff}
+button{cursor:pointer;background:#10354d}button:hover{border-color:var(--cyan)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#07516c}.stop{background:#701e2c;border-color:#d45b6b}
+#chat{height:300px;overflow:auto;display:flex;flex-direction:column;gap:9px;margin:12px 0}.msg{padding:11px 13px;border-radius:12px;max-width:92%;white-space:pre-wrap;line-height:1.45}.bot{align-self:flex-start;background:#142b3e;border:1px solid #244b62}.user{align-self:flex-end;background:#12445e}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.good{color:#79e7a7}small,.hint{color:var(--muted);font-size:12px;line-height:1.5}
+.commands{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.commands button{font-size:12px;padding:8px}
+footer{text-align:center;color:#718b9e;font-size:12px;margin-top:20px}
+</style></head><body><main>
+<header class="hero"><div class="orb">J</div><h1>J.A.R.V.I.S.</h1><div class="tag">ADVANCED PERSONAL ASSISTANT</div></header>
+<section class="panel"><div class="row"><input id="pin" type="password" placeholder="Private PIN" autocomplete="off"><button id="connect" class="primary">Connect</button></div>
+<div class="meta" style="margin-top:10px"><span id="status">● Disconnected</span><span id="ai">AI: unknown</span></div>
+<p class="hint">Keep your PIN private. Use only on your trusted home Wi-Fi. Do not expose this app to the public internet.</p></section>
+<section class="panel"><div id="chat"><div class="msg bot">JARVIS online interface ready. Connect to begin.</div></div>
+<div class="row"><input id="msg" placeholder="Give JARVIS a command..." disabled><button id="send" class="primary" disabled>Send</button></div>
+<div class="row" style="margin-top:9px"><button id="mic" disabled>🎙 Voice input</button><button id="cancelVoice">Stop speaking</button></div>
+<div class="commands"><button data-cmd="Open calculator">Calculator</button><button data-cmd="Open Notepad">Notepad</button><button data-cmd="Open browser">Browser</button><button data-cmd="Open Windows Settings">Settings</button><button data-cmd="Open JARVIS Workspace">Workspace</button><button data-cmd="List workspace files">List workspace</button></div></section>
+<section class="panel"><div class="row"><button id="stop" class="stop">■ EMERGENCY STOP</button><button id="resume">Resume</button></div>
+<p class="hint">Shortcut: Ctrl + Alt + X. Stop blocks new commands. To fully shut down JARVIS, close its terminal window. Stop cannot undo an action already completed or guarantee cancellation of an in-flight internet request.</p></section>
+<section class="panel"><b>Computer safety boundaries</b><p class="hint">JARVIS can open approved apps and selected Windows Settings pages. File creation is limited to its own workspace. It cannot run arbitrary terminal commands, delete system files, disable Defender/firewall, alter BIOS/boot settings, or install software.</p></section>
+<footer>JARVIS Advanced • Local allowlisted controls • User remains in control</footer></main>
+<script>
+let pin="",connected=false,busy=false;const $=x=>document.getElementById(x);
+function add(t,c){let e=document.createElement("div");e.className="msg "+c;e.textContent=t;$("chat").append(e);$("chat").scrollTop=$("chat").scrollHeight}
+function conn(v){connected=v;$("msg").disabled=!v;$("send").disabled=!v;$("mic").disabled=!v;$("status").textContent=v?"● Connected":"● Disconnected";$("status").className=v?"good":""}
+async function post(path,obj={}){let r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Jarvis-Pin":pin},body:JSON.stringify({...obj,pin})});let j=await r.json();if(!r.ok)throw Error(j.error||"Request failed");return j}
+$("connect").onclick=async()=>{pin=$("pin").value.trim();try{let r=await fetch("/api/status",{headers:{"X-Jarvis-Pin":pin}});if(!r.ok)throw Error("Incorrect PIN");let s=await r.json();conn(true);$("ai").textContent=s.ai?"AI: connected":"AI: API key not configured";add("Connected. Ready for your command.","bot")}catch(e){conn(false);add(e.message,"bot")}};
+async function send(text){let m=(text??$("msg").value).trim();if(!m||busy||!connected)return;$("msg").value="";add(m,"user");busy=true;$("send").disabled=true;try{let r=await post("/api/command",{message:m});add(r.reply,"bot");speak(r.reply)}catch(e){add(e.message,"bot")}finally{busy=false;$("send").disabled=!connected}}
+$("send").onclick=()=>send();$("msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>send(b.dataset.cmd));
+function speak(t){if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}
+$("cancelVoice").onclick=()=>window.speechSynthesis?.cancel();
+$("stop").onclick=async()=>{window.speechSynthesis?.cancel();if(!connected){add("Connect first to send emergency stop.","bot");return}try{add((await post("/api/stop")).reply,"bot")}catch(e){add(e.message,"bot")}};
+$("resume").onclick=async()=>{if(!connected)return add("Connect first.","bot");try{add((await post("/api/resume")).reply,"bot")}catch(e){add(e.message,"bot")}};
+$("mic").onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return add("Speech recognition is unavailable in this browser. Try Chrome or Edge.","bot");let r=new SR();r.lang="en-US";r.onresult=e=>send(e.results[0][0].transcript);r.onerror=e=>add("Microphone error: "+e.error,"bot");r.start()};
+document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==="x")$("stop").click()});
+</script></body></html>

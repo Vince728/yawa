@@ -1,0 +1,19 @@
+{
+  "name": "jarvis-desktop",
+  "version": "1.0.0",
+  "description": "JARVIS Advanced desktop assistant",
+  "main": "electron/main.cjs",
+  "author": "JARVIS User",
+  "license": "UNLICENSED",
+  "devDependencies": {"electron":"^35.0.0","electron-builder":"^26.0.0"},
+  "scripts": {"dist":"electron-builder --win nsis"},
+  "build": {
+    "appId":"local.jarvis.advanced",
+    "productName":"JARVIS Advanced",
+    "directories":{"output":"release"},
+    "files":["electron/**/*","package.json",".env.example"],
+    "extraResources":[{"from":"backend","to":"jarvis_backend"}],
+    "win":{"target":["nsis"],"artifactName":"JARVIS-Advanced-Setup-${version}.${ext}"},
+    "nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true}
+  }
+}
